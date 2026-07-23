@@ -2,7 +2,7 @@
 // Interactive map — OpenStreetMap tiles, no API key required.
 // Click anywhere on the map to add a new water point.
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from 'react-leaflet'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import L from 'leaflet'
@@ -12,6 +12,7 @@ import { useMapStore } from '../store/mapStore'
 import type { WaterPoint } from '../../../../packages/shared/types'
 import WaterPointPopup from './WaterPointPopup'
 import AddPointModal from './AddPointModal'
+import UserLocationMarker from './UserLocationMarker'
 
 // Fix Leaflet icon broken by Vite bundling
 delete (L.Icon.Default.prototype as any)._getIconUrl
@@ -39,6 +40,7 @@ export default function MapView() {
     queryFn: fetchWaterPoints,
   })
   const { showAddModal } = useMapStore()
+  const [following, setFollowing] = useState(false)
 
   useEffect(() => {
     const channel = subscribeToWaterPoints(
@@ -63,6 +65,7 @@ export default function MapView() {
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <MapClickHandler />
+        <UserLocationMarker following={following} />
         {waterPoints.map((point) => (
           <Marker key={point.id} position={[point.latitude, point.longitude]}>
             <Popup>
@@ -71,6 +74,18 @@ export default function MapView() {
           </Marker>
         ))}
       </MapContainer>
+
+      <button
+        onClick={() => setFollowing((f) => !f)}
+        style={{
+          position: 'absolute', top: 16, right: 16, zIndex: 1000,
+          background: following ? '#3b82f6' : 'rgba(0,0,0,0.7)', color: '#fff',
+          border: 'none', padding: '10px 16px', borderRadius: 24, fontSize: 13,
+          fontWeight: 600, cursor: 'pointer', boxShadow: '0 2px 8px rgba(0,0,0,0.3)'
+        }}
+      >
+        {following ? '📍 Suivi activé' : '📍 Suivre ma position'}
+      </button>
 
       <div style={{
         position: 'absolute', bottom: 24, left: '50%', transform: 'translateX(-50%)',
