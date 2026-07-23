@@ -39,9 +39,9 @@ export default function MapView() {
     queryKey: ['water_points'],
     queryFn: fetchWaterPoints,
   })
-  const { showAddModal } = useMapStore()
+ 
   const [following, setFollowing] = useState(false)
-
+const { showAddModal, setUserPosition } = useMapStore()
   useEffect(() => {
     const channel = subscribeToWaterPoints(
       (point) => queryClient.setQueryData<WaterPoint[]>(['water_points'], (old = []) => [point, ...old]),
@@ -65,7 +65,10 @@ export default function MapView() {
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <MapClickHandler />
-        <UserLocationMarker following={following} />
+        <UserLocationMarker
+  following={following}
+  onLocationUpdate={(lat, lng) => setUserPosition({ latitude: lat, longitude: lng })}
+/>
         {waterPoints.map((point) => (
           <Marker key={point.id} position={[point.latitude, point.longitude]}>
             <Popup>
