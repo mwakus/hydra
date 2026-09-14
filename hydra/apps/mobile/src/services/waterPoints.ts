@@ -9,7 +9,9 @@ import {
   getPendingSync,
   removePendingSync,
 } from './offlineDb'
-import type { WaterPoint, NewWaterPoint, NewReport } from '../../../../packages/shared/types'
+import type { WaterPoint, NewWaterPoint, NewReport, Report } from '../../../../packages/shared/types'
+
+const PHOTO_BUCKET = 'water-point-photos'
 
 // Fetch water points — online: from Supabase, offline: from SQLite
 export async function fetchWaterPoints(): Promise<WaterPoint[]> {
@@ -44,10 +46,39 @@ export async function addWaterPoint(point: NewWaterPoint): Promise<void> {
   if (error) throw error
 }
 
+// Upload a photo taken/picked on device (local file URI from expo-image-picker)
+// to the public "water-point-photos" bucket, and return its public URL to store
+// on the water_points row. Requires network — call this before addWaterPoint(),
+// not as part of the offline queue (offline photo upload is out of scope for now).
+export async function uploadWaterPointPhoto(localUri: string): Promise<string> {
+  const response = await fetch(localUri)
+  const blob = await response.blob()
+  const ext = localUri.split('.').pop()?.split('?')[0] || 'jpg'
+  const path = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`
+
+  const { error } = await supabase.storage
+    .from(PHOTO_BUCKET)
+    .upload(path, blob, { contentType: blob.type || 'image/jpeg' })
+  if (error) throw error
+
+  const { data } = supabase.storage.from(PHOTO_BUCKET).getPublicUrl(path)
+  return data.publicUrl
+}
+
 // Report a point
 export async function reportWaterPoint(report: NewReport): Promise<void> {
   const { error } = await supabase.from('reports').insert([report])
   if (error) throw error
+}
+
+// Fetch all reports for a single point (used by the reliability score, detail view)
+export async function fetchReportsForPoint(waterPointId: string): Promise<Report[]> {
+  const { data, error } = await supabase
+    .from('reports')
+    .select('*')
+    .eq('water_point_id', waterPointId)
+  if (error) throw error
+  return data as Report[]
 }
 
 // Flush pending offline sync queue

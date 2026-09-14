@@ -1,0 +1,31 @@
+<svg width="512" height="512" viewBox="0 0 200 220" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <clipPath id="dropClip">
+      <path d="M100 14
+               C100 14 32 112 32 158
+               C32 200.7 62.1 234 100 234
+               C137.9 234 168 200.7 168 158
+               C168 112 100 14 100 14 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- Drop -->
+  <path d="M100 14
+           C100 14 32 112 32 158
+           C32 200.7 62.1 234 100 234
+           C137.9 234 168 200.7 168 158
+           C168 112 100 14 100 14 Z"
+        fill="#2D6CDF"/>
+
+  <!-- Globe lines, clipped to the drop's silhouette -->
+  <g clip-path="url(#dropClip)" fill="none" stroke="#F9F9F7" stroke-width="5" stroke-linecap="round" opacity="0.92">
+    <!-- equator -->
+    <ellipse cx="100" cy="164" rx="62" ry="17"/>
+    <!-- two meridians -->
+    <ellipse cx="100" cy="164" rx="22" ry="72"/>
+    <ellipse cx="100" cy="164" rx="44" ry="72"/>
+    <!-- latitude arcs -->
+    <path d="M45 132 A62 17 0 0 0 155 132"/>
+    <path d="M42 196 A62 17 0 0 1 158 196"/>
+  </g>
+</svg>

@@ -1,0 +1,8 @@
+{
+  "name": "hydra",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
+}

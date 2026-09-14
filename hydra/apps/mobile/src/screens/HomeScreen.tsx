@@ -17,13 +17,13 @@ export default function HomeScreen() {
   const [selectedPoint, setSelectedPoint] = useState<WaterPoint | null>(null)
   const [addCoords, setAddCoords] = useState<{ latitude: number; longitude: number } | null>(null)
   const [showAdd, setShowAdd] = useState(false)
+  const [mapType, setMapType] = useState<'standard' | 'hybrid'>('standard')
 
   const { data: waterPoints = [], isLoading } = useQuery({
     queryKey: ['water_points'],
     queryFn: fetchWaterPoints,
   })
 
-  // Request location permission and center map
   useEffect(() => {
     ;(async () => {
       const { status } = await Location.requestForegroundPermissionsAsync()
@@ -41,7 +41,6 @@ export default function HomeScreen() {
     })()
   }, [])
 
-  // Realtime + sync on mount
   useEffect(() => {
     syncPendingQueue()
     const channel = subscribeToWaterPoints(
@@ -71,6 +70,7 @@ export default function HomeScreen() {
       <MapView
         ref={mapRef}
         style={styles.map}
+        mapType={mapType}
         initialRegion={{ latitude: 20, longitude: 0, latitudeDelta: 60, longitudeDelta: 60 }}
         onLongPress={handleMapLongPress}
         showsUserLocation
@@ -86,6 +86,15 @@ export default function HomeScreen() {
           />
         ))}
       </MapView>
+
+      <TouchableOpacity
+        style={styles.satelliteButton}
+        onPress={() => setMapType((t) => (t === 'standard' ? 'hybrid' : 'standard'))}
+      >
+        <Text style={styles.satelliteButtonText}>
+          {mapType === 'standard' ? '🛰️ Satellite' : '🗺️ Carte'}
+        </Text>
+      </TouchableOpacity>
 
       <View style={styles.hint}>
         <Text style={styles.hintText}>💡 Long press to add a water point</Text>
@@ -114,6 +123,12 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
     backgroundColor: 'rgba(0,0,0,0.2)', zIndex: 10,
   },
+  satelliteButton: {
+    position: 'absolute', top: 60, right: 16,
+    backgroundColor: 'rgba(0,0,0,0.7)', paddingHorizontal: 14, paddingVertical: 10,
+    borderRadius: 20,
+  },
+  satelliteButtonText: { color: '#fff', fontWeight: '600', fontSize: 13 },
   hint: {
     position: 'absolute', bottom: 30, left: 0, right: 0, alignItems: 'center',
   },

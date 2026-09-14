@@ -1,6 +1,6 @@
 // apps/web/src/components/WaterPointPopup.tsx
 import { useState } from 'react'
-import type { WaterPoint, ReportReason } from '../../../../packages/shared/types'
+import type { WaterPoint, ReportType } from '../../../../packages/shared/types'
 import { WATER_TYPE_LABELS, WATER_QUALITY_LABELS } from '../../../../packages/shared/types'
 import { reportWaterPoint } from '../services/waterPoints'
 
@@ -12,7 +12,7 @@ export default function WaterPointPopup({ point }: Props) {
   const [reported, setReported] = useState(false)
   const [loading, setLoading] = useState(false)
 
-  async function handleReport(reason: ReportReason) {
+  async function handleReport(reason: ReportType) {
     setLoading(true)
     try {
       await reportWaterPoint({ water_point_id: point.id, reason })
@@ -26,6 +26,13 @@ export default function WaterPointPopup({ point }: Props) {
 
   return (
     <div style={{ minWidth: 200 }}>
+      {point.photo_url && (
+        <img
+          src={point.photo_url}
+          alt={point.name}
+          style={{ width: '100%', height: 120, objectFit: 'cover', borderRadius: 6, marginBottom: 8 }}
+        />
+      )}
       <h3 style={{ margin: '0 0 6px', fontWeight: 700 }}>{point.name}</h3>
       <p style={{ margin: '2px 0', fontSize: 13 }}>{WATER_TYPE_LABELS[point.type]}</p>
       <p style={{ margin: '2px 0', fontSize: 13 }}>{WATER_QUALITY_LABELS[point.quality]}</p>
@@ -39,7 +46,7 @@ export default function WaterPointPopup({ point }: Props) {
       ) : (
         <div>
           <p style={{ fontSize: 12, color: '#888', marginBottom: 6 }}>Report this point:</p>
-          {(['gone', 'poor_quality', 'wrong_location'] as ReportReason[]).map((reason) => (
+          {(['gone', 'poor_quality', 'wrong_location'] as ReportType[]).map((reason) => (
             <button
               key={reason}
               disabled={loading}

@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useMapStore } from '../store/mapStore'
-import { addWaterPoint } from '../services/waterPoints'
+import { addWaterPoint, uploadWaterPointPhoto } from '../services/waterPoints'
 import type { NewWaterPoint, WaterType, WaterQuality } from '../../../../packages/shared/types'
 import { WATER_TYPE_LABELS, WATER_QUALITY_LABELS } from '../../../../packages/shared/types'
 
@@ -14,9 +14,27 @@ export default function AddPointModal() {
   const [quality, setQuality] = useState<WaterQuality>('unknown')
   const [description, setDescription] = useState('')
   const [isSeasonal, setIsSeasonal] = useState(false)
+  const [photoFile, setPhotoFile] = useState<File | null>(null)
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null)
 
   const mutation = useMutation({
-    mutationFn: (point: NewWaterPoint) => addWaterPoint(point),
+    mutationFn: async () => {
+      let photo_url: string | undefined
+      if (photoFile) {
+        photo_url = await uploadWaterPointPhoto(photoFile)
+      }
+      const point: NewWaterPoint = {
+        name: name.trim(),
+        type,
+        quality,
+        description: description.trim() || undefined,
+        photo_url,
+        latitude: newPointCoords!.latitude,
+        longitude: newPointCoords!.longitude,
+        is_seasonal: isSeasonal,
+      }
+      return addWaterPoint(point)
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['water_points'] })
       handleClose()
@@ -28,17 +46,15 @@ export default function AddPointModal() {
     setNewPointCoords(null)
   }
 
+  function handlePhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0] ?? null
+    setPhotoFile(file)
+    setPhotoPreview(file ? URL.createObjectURL(file) : null)
+  }
+
   function handleSubmit() {
     if (!name.trim() || !newPointCoords) return
-    mutation.mutate({
-      name: name.trim(),
-      type,
-      quality,
-      description: description.trim() || undefined,
-      latitude: newPointCoords.latitude,
-      longitude: newPointCoords.longitude,
-      is_seasonal: isSeasonal,
-    })
+    mutation.mutate()
   }
 
   if (!newPointCoords) return null
@@ -64,6 +80,22 @@ export default function AddPointModal() {
         <p style={{ fontSize: 12, color: '#888', margin: '0 0 14px' }}>
           📍 {newPointCoords.latitude.toFixed(5)}, {newPointCoords.longitude.toFixed(5)}
         </p>
+
+        <div style={{ marginBottom: 12 }}>
+          <label style={labelStyle}>Photo (optional)</label>
+          <label
+            style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              height: 100, borderRadius: 8, border: '1px dashed #d1d5db',
+              background: photoPreview ? 'none' : '#f9fafb', cursor: 'pointer', overflow: 'hidden',
+            }}
+          >
+            {photoPreview
+              ? <img src={photoPreview} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              : <span style={{ fontSize: 13, color: '#6b7280' }}>📷 Add a photo</span>}
+            <input type="file" accept="image/*" onChange={handlePhotoChange} style={{ display: 'none' }} />
+          </label>
+        </div>
 
         <div style={{ marginBottom: 12 }}>
           <label style={labelStyle}>Name *</label>
